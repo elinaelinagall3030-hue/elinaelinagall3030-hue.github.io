@@ -104,7 +104,7 @@ const dialog = document.querySelector('dialog');
 const links = [...document.querySelectorAll('.zoom-link')];
 links.forEach(link=>{
   const img=link.querySelector('img');
-  if(!link.classList.contains('cover-link') && img.width && +img.getAttribute('width')/+img.getAttribute('height') > 2.2)
+  if(!link.classList.contains('cover-link') && +img.getAttribute('width')/+img.getAttribute('height') > 2.2)
     link.classList.add('wide-drawing');
 });
 if (dialog && dialog.showModal && links.length) {

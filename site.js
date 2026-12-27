@@ -80,10 +80,10 @@ if (projectVideos.length && 'IntersectionObserver' in window) {
   const warmup = new IntersectionObserver(entries => {
     for (const {target:video,isIntersecting} of entries) {
       if (!isIntersecting) continue;
-      video.preload='metadata';
+      video.preload=navigator.connection?.saveData ? 'metadata' : 'auto';
       warmup.unobserve(video);
     }
-  },{rootMargin:'600px 0px'});
+  },{rootMargin:'0px 0px '+Math.round(innerHeight*2.5)+'px 0px'});
   const observer = new IntersectionObserver(entries => {
     for (const {target: video, isIntersecting} of entries) {
       if (isIntersecting) {

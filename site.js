@@ -15,7 +15,20 @@ document.querySelectorAll('[data-plan-step]').forEach(button => {
 });
 if (projectGrid) {
   const progress = document.querySelector('.project-progress');
-  let wheelEnd;
+  const section = projectGrid.closest('.projects-section');
+  const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
+  let target = null, wheelEnd, lastWheel = 0, wheelDelta = 0;
+  const moveByCard = direction => {
+    const first = projectGrid.querySelector('.project-card:not([hidden])');
+    if (!first) return;
+    const limit = projectGrid.scrollWidth - projectGrid.clientWidth;
+    const step = first.getBoundingClientRect().width + parseFloat(getComputedStyle(projectGrid).columnGap);
+    const index = Math.round((target ?? projectGrid.scrollLeft) / step);
+    target = Math.min(limit,Math.max(0,(index + direction)*step));
+    projectGrid.scrollTo({left:target,behavior:reducedMotion.matches?'instant':'smooth'});
+    clearTimeout(wheelEnd);
+    wheelEnd=setTimeout(()=>{target=null},500);
+  };
   const showProgress = () => {
     const travel = projectGrid.scrollWidth-projectGrid.clientWidth;
     const pos = Math.max(0,Math.min(travel,projectGrid.scrollLeft));
@@ -25,24 +38,27 @@ if (projectGrid) {
   };
   projectGrid.addEventListener('scroll', showProgress, {passive:true});
   new ResizeObserver(showProgress).observe(projectGrid);
-  projectGrid.addEventListener('wheel', event => {
-    if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+  section.addEventListener('wheel', event => {
+    if (event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    const sideways = Math.abs(event.deltaX)>Math.abs(event.deltaY);
+    if (sideways && projectGrid.contains(event.target)) return;
+    const delta = sideways ? event.deltaX : event.deltaY;
+    if (!delta) return;
     const limit = projectGrid.scrollWidth - projectGrid.clientWidth;
-    if (limit <= 1 || (event.deltaY > 0 ? projectGrid.scrollLeft >= limit - 1 : projectGrid.scrollLeft <= 1)) return;
+    if (limit <= 1 || (delta > 0 ? projectGrid.scrollLeft >= limit - 1 : projectGrid.scrollLeft <= 1)) return;
     event.preventDefault();
-    projectGrid.classList.add('is-wheel-scrolling');
-    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? projectGrid.clientWidth : 1;
-    projectGrid.scrollBy({left: event.deltaY * unit, behavior: 'instant'});
-    clearTimeout(wheelEnd);
-    wheelEnd = setTimeout(() => projectGrid.classList.remove('is-wheel-scrolling'), 180);
+    const elapsed=event.timeStamp-lastWheel;
+    lastWheel=event.timeStamp;
+    if(elapsed>160 || wheelDelta*delta<0) wheelDelta=0;
+    wheelDelta += event.deltaMode ? delta*40 : delta;
+    if(Math.abs(wheelDelta)<32 && elapsed<160) return;
+    if(target!==null && elapsed<75 && Math.abs(delta)<75) return;
+    wheelDelta=0;
+    moveByCard(Math.sign(delta));
   }, {passive:false});
+  section.addEventListener('pointerdown',()=>{target=null;wheelDelta=0},{passive:true});
   document.querySelectorAll('[data-project-prev],[data-project-next]').forEach(button => {
-    button.addEventListener('click', () => {
-      const firstCard = projectGrid.querySelector('.project-card:not([hidden])');
-      const gap = parseFloat(getComputedStyle(projectGrid).columnGap);
-      const step = firstCard.getBoundingClientRect().width + gap;
-      projectGrid.scrollBy({left: button.hasAttribute('data-project-prev') ? -step : step});
-    });
+    button.addEventListener('click', () => moveByCard(button.hasAttribute('data-project-prev') ? -1 : 1));
   });
 }
 filters.forEach(button => {

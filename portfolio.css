@@ -662,6 +662,16 @@ body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale }
 }
 .resume-link:hover,.resume-link:focus-visible { color:white; background:var(--ink) }
 .resume-link svg { width:14px; height:14px }
+.footer { align-items:center; gap:.8rem }
+.contact-actions .resume-link { padding:.5rem 1.05rem; border-color:var(--ink) }
+.contact-actions .action { display:inline-flex; align-items:center; justify-content:center; min-height:44px }
+@media(max-width:540px) {
+  .footer { flex-wrap:wrap }
+  .footer .resume-link { order:-1; flex-basis:100% }
+  .contact-actions { display:grid; grid-template-columns:repeat(2,max-content); align-items:center; justify-content:start }
+  .contact-actions .resume-link,.contact-actions .action { padding-inline:.8rem; font-size:.85rem }
+  .contact-actions a:not(.action,.resume-link) { font-size:.85rem; justify-self:start }
+}
 .skills-grid > :last-child:nth-child(odd) { grid-column:1/-1 }
 .skills-grid > :last-child:nth-child(odd) p { max-width:none; text-align:left }
 @media(max-width:400px) {
